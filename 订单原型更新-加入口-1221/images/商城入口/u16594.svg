@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<svg version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" width="42px" height="48px" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter x="555px" y="986px" width="42px" height="48px" filterUnits="userSpaceOnUse" id="filter309">
+      <feOffset dx="1" dy="1" in="SourceAlpha" result="shadowOffsetInner" />
+      <feGaussianBlur stdDeviation="2.5" in="shadowOffsetInner" result="shadowGaussian" />
+      <feComposite in2="shadowGaussian" operator="atop" in="SourceAlpha" result="shadowComposite" />
+      <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.698039215686274 0  " in="shadowComposite" />
+    </filter>
+    <g id="widget310">
+      <path d="M 575 1027.10810140671  C 568.8 1017.95113932721  559.5 1012.45696207951  559.5 1003.3  C 559.5 998.545714285714  562.6 990.5  575 990.5  C 587.4 990.5  590.5 998.545714285714  590.5 1003.3  C 590.5 1012.45696207951  581.2 1017.95113932721  575 1027.10810140671  Z " fill-rule="nonzero" fill="#f59a23" stroke="none" />
+      <path d="M 575 1028  C 568.6 1018.5  559 1012.8  559 1003.3  C 559 998.36  562.2 990  575 990  C 587.8 990  591 998.36  591 1003.3  C 591 1012.8  581.4 1018.5  575 1028  Z M 575 1026.21620281343  C 581 1017.40227865442  590 1012.11392415901  590 1003.3  C 590 998.731428571429  587 991  575 991  C 563 991  560 998.731428571429  560 1003.3  C 560 1012.11392415901  569 1017.40227865442  575 1026.21620281343  Z " fill-rule="nonzero" fill="#ffffff" stroke="none" />
+    </g>
+  </defs>
+  <g transform="matrix(1 0 0 1 -555 -986 )">
+    <use xlink:href="#widget310" filter="url(#filter309)" />
+    <use xlink:href="#widget310" />
+  </g>
+</svg>
