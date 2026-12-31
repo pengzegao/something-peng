@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Overseas Mall Prototype (English)</title>
+<style>
+  :root {
+    --sidebar-w: 300px;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --slate-900: #0f172a;
+    --slate-700: #334155;
+    --slate-500: #64748b;
+    --slate-400: #94a3b8;
+    --slate-200: #e2e8f0;
+    --slate-100: #f1f5f9;
+    --bg: #f8fafc;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: 'Segoe UI', 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    color: var(--slate-700);
+    background: var(--bg);
+    overflow: hidden;
+  }
+  #app { display: flex; height: 100vh; width: 100vw; }
+
+  /* ---------- Sidebar ---------- */
+  #sidebar {
+    width: var(--sidebar-w);
+    min-width: var(--sidebar-w);
+    height: 100%;
+    background: #fff;
+    border-right: 1px solid var(--slate-200);
+    display: flex;
+    flex-direction: column;
+    transition: margin-left .2s ease;
+    z-index: 20;
+  }
+  body.collapsed #sidebar { margin-left: calc(-1 * var(--sidebar-w)); }
+  .brand {
+    padding: 16px 18px 12px;
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    color: #fff;
+  }
+  .brand h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: .2px; }
+  .brand p { margin: 4px 0 0; font-size: 12px; color: #c7d2fe; display: flex; align-items: center; gap: 6px; }
+  .brand .badge {
+    display: inline-block; font-size: 10px; font-weight: 600; letter-spacing: .4px;
+    background: rgba(255,255,255,.16); color: #e0e7ff; border-radius: 999px; padding: 1px 7px;
+  }
+  .search-wrap { padding: 10px 12px; border-bottom: 1px solid var(--slate-200); }
+  .search-wrap input {
+    width: 100%; height: 32px; padding: 0 10px 0 30px; font-size: 13px; color: var(--slate-700);
+    border: 1px solid var(--slate-200); border-radius: 7px; outline: none;
+    background: #fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='11' cy='11' r='7'/><line x1='21' y1='21' x2='16.65' y2='16.65'/></svg>") 9px center no-repeat;
+  }
+  .search-wrap input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(37,99,235,.12); }
+  #tree { flex: 1; overflow-y: auto; padding: 8px 6px 16px; }
+  #tree::-webkit-scrollbar { width: 8px; }
+  #tree::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  #tree::-webkit-scrollbar-track { background: transparent; }
+
+  .group { margin-bottom: 4px; }
+  .row {
+    display: flex; align-items: center; gap: 4px;
+    min-height: 29px; padding: 4px 8px; border-radius: 6px;
+    font-size: 12.5px; line-height: 1.35; color: var(--slate-700);
+    cursor: pointer; user-select: none; text-decoration: none;
+  }
+  .row:hover { background: var(--slate-100); }
+  .row.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .row.folder-root { font-size: 12px; font-weight: 700; color: var(--slate-900); letter-spacing: .3px; text-transform: uppercase; padding-top: 8px; }
+  .row .arrow {
+    flex: 0 0 14px; width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center;
+    color: var(--slate-400); transition: transform .15s ease;
+  }
+  .row .arrow svg { width: 10px; height: 10px; }
+  .row.collapsed .arrow { transform: rotate(-90deg); }
+  .row .icon { flex: 0 0 14px; width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center; color: var(--slate-400); }
+  .row.active .icon { color: var(--accent); }
+  .row .label { flex: 1; word-break: break-word; }
+  .children { margin-left: 10px; padding-left: 4px; border-left: 1px dashed var(--slate-200); }
+  .children.hidden { display: none; }
+  .group > .row.folder-root + .children { margin-left: 12px; border-left: 1px dashed var(--slate-200); }
+  .empty { padding: 24px 12px; text-align: center; color: var(--slate-400); font-size: 12px; }
+  .sidebar-foot {
+    border-top: 1px solid var(--slate-200); padding: 8px 14px; font-size: 11px; color: var(--slate-400);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  /* ---------- Main ---------- */
+  #main { flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100%; }
+  .topbar {
+    height: 46px; min-height: 46px; background: #fff; border-bottom: 1px solid var(--slate-200);
+    display: flex; align-items: center; gap: 8px; padding: 0 12px;
+  }
+  .tool-btn {
+    height: 30px; min-width: 30px; padding: 0 8px; border: 1px solid var(--slate-200); background: #fff;
+    border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    font-size: 12px; color: var(--slate-700); text-decoration: none;
+  }
+  .tool-btn:hover { background: var(--slate-100); border-color: #cbd5e1; }
+  .tool-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .tool-btn svg { width: 14px; height: 14px; }
+  .crumb { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .crumb .path { color: var(--slate-400); font-size: 12px; }
+  .crumb .title { color: var(--slate-900); font-weight: 600; }
+  .frame-wrap { position: relative; flex: 1; background: #fff; }
+  #frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+  #loading {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    background: rgba(15,23,42,.82); color: #fff; font-size: 12px; padding: 4px 12px; border-radius: 999px;
+    opacity: 0; pointer-events: none; transition: opacity .15s ease; z-index: 5;
+  }
+  #loading.show { opacity: 1; }
+  @media (max-width: 760px) { :root { --sidebar-w: 250px; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand">
+      <h1>Overseas Mall Prototype</h1>
+      <p><span class="badge">EN</span> Interactive preview · No plugin needed</p>
+    </div>
+    <div class="search-wrap">
+      <input id="search" type="search" placeholder="Search pages..." autocomplete="off"/>
+    </div>
+    <nav id="tree" aria-label="Page navigation"></nav>
+    <div class="sidebar-foot">
+      <span id="pageCount">0 pages</span>
+      <span>← / → arrows supported</span>
+    </div>
+  </aside>
+  <main id="main">
+    <div class="topbar">
+      <button class="tool-btn" id="toggleSidebar" title="Toggle menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <button class="tool-btn" id="btnPrev" title="Previous page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <button class="tool-btn" id="btnNext" title="Next page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+      <div class="crumb">
+        <span class="path" id="crumbPath"></span>
+        <span class="title" id="crumbTitle"></span>
+      </div>
+      <button class="tool-btn" id="btnReload" title="Reload current page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      </button>
+      <a class="tool-btn" id="btnOpen" target="_blank" rel="noopener" title="Open in new browser tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        <span>Open</span>
+      </a>
+    </div>
+    <div class="frame-wrap">
+      <div id="loading">Loading page...</div>
+      <iframe id="frame" title="Prototype page"></iframe>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  var SITEMAP = [{"name": "Service Management App", "url": "", "type": "Folder", "children": [{"name": "Service Details", "url": "service-details.html", "type": "Wireframe", "children": []}]}, {"name": "Service Management Operation Platform", "url": "", "type": "Folder", "children": [{"name": "Vehicle Model Service Configuration", "url": "vehicle-model-service-configuration.html", "type": "Wireframe", "children": []}, {"name": "Service Subscription Management", "url": "service-subscription-management.html", "type": "Wireframe", "children": []}]}, {"name": "Overseas Mall APP", "url": "", "type": "Folder", "children": [{"name": "Component Template", "url": "component-template.html", "type": "Wireframe", "children": []}, {"name": "Revision History", "url": "revision-history.html", "type": "Wireframe", "children": []}, {"name": "Business Flowchart", "url": "business-flowchart.html", "type": "Wireframe", "children": []}, {"name": "Functional Architecture", "url": "functional-architecture.html", "type": "Wireframe", "children": []}, {"name": "Mall Entry", "url": "mall-entry.html", "type": "Wireframe", "children": []}, {"name": "Mall Home", "url": "mall-home.html", "type": "Wireframe", "children": [{"name": "Product Details", "url": "product-details.html", "type": "Wireframe", "children": []}]}, {"name": "Confirm Order", "url": "confirm-order.html", "type": "Wireframe", "children": [{"name": "Payment Click Validation", "url": "payment-click-validation.html", "type": "Wireframe", "children": []}]}, {"name": "My Page", "url": "", "type": "Folder", "children": [{"name": "Orders & Coupons Entry", "url": "orders-coupons-entry.html", "type": "Wireframe", "children": []}, {"name": "My Orders", "url": "my-orders.html", "type": "Wireframe", "children": [{"name": "Order Details", "url": "order-details.html", "type": "Wireframe", "children": []}]}, {"name": "After-sales Service", "url": "after-sales-service.html", "type": "Wireframe", "children": []}, {"name": "My Coupons", "url": "my-coupons.html", "type": "Wireframe", "children": []}]}]}, {"name": "Overseas Mall Operation Platform", "url": "", "type": "Folder", "children": [{"name": "Component Template", "url": "component-template-1.html", "type": "Wireframe", "children": []}, {"name": "Revision History", "url": "revision-history-1.html", "type": "Wireframe", "children": []}, {"name": "Business Flowchart", "url": "business-flowchart-1.html", "type": "Wireframe", "children": []}, {"name": "Functional Architecture", "url": "functional-architecture-1.html", "type": "Wireframe", "children": []}, {"name": "Product Center", "url": "", "type": "Folder", "children": [{"name": "Inbound Product Management", "url": "inbound-product-management.html", "type": "Wireframe", "children": [{"name": "Add Inbound Product", "url": "add-inbound-product.html", "type": "Wireframe", "children": []}, {"name": "Edit Inbound Product", "url": "edit-inbound-product.html", "type": "Wireframe", "children": []}, {"name": "Inbound Product Details", "url": "inbound-product-details.html", "type": "Wireframe", "children": []}]}, {"name": "Product List", "url": "product-list.html", "type": "Wireframe", "children": [{"name": "Add Product", "url": "add-product.html", "type": "Wireframe", "children": []}, {"name": "Edit Product", "url": "edit-product.html", "type": "Wireframe", "children": []}, {"name": "Product Details", "url": "product-details-1.html", "type": "Wireframe", "children": []}]}, {"name": "Special Recharge", "url": "special-recharge.html", "type": "Wireframe", "children": [{"name": "Details", "url": "details.html", "type": "Wireframe", "children": []}, {"name": "Review", "url": "review.html", "type": "Wireframe", "children": []}]}]}, {"name": "Benefits Recharge Details", "url": "benefits-recharge-details.html", "type": "Wireframe", "children": []}, {"name": "Order Center", "url": "", "type": "Folder", "children": [{"name": "Order Information", "url": "order-information.html", "type": "Wireframe", "children": [{"name": "Order Details", "url": "order-details-1.html", "type": "Wireframe", "children": []}, {"name": "B-end Initiated After-sales", "url": "b-end-initiated-after-sales.html", "type": "Wireframe", "children": []}]}, {"name": "Invoice Management", "url": "invoice-management.html", "type": "Wireframe", "children": [{"name": "Invoicing Details", "url": "invoicing-details.html", "type": "Wireframe", "children": []}]}, {"name": "After-sales Orders", "url": "", "type": "Folder", "children": [{"name": "After-sales Orders", "url": "after-sales-orders.html", "type": "Wireframe", "children": [{"name": "After-sales Details & Operation Records", "url": "after-sales-details-operation-records.html", "type": "Wireframe", "children": []}, {"name": "After-sales Review", "url": "after-sales-review.html", "type": "Wireframe", "children": []}]}]}]}, {"name": "Settlement Center", "url": "", "type": "Folder", "children": [{"name": "Reconciliation Management", "url": "", "type": "Folder", "children": [{"name": "Auto Reconciliation", "url": "auto-reconciliation.html", "type": "Wireframe", "children": []}]}]}, {"name": "Campaign Center", "url": "", "type": "Folder", "children": [{"name": "Flash Sale Management-Portal", "url": "flash-sale-management-portal.html", "type": "Wireframe", "children": []}, {"name": "Coupon Management-Portal", "url": "coupon-management-portal.html", "type": "Wireframe", "children": [{"name": "Coupon Message Management", "url": "coupon-message-management.html", "type": "Wireframe", "children": []}, {"name": "Coupon Usage Details", "url": "coupon-usage-details.html", "type": "Wireframe", "children": []}]}]}]}];
+  var DEFAULT_PAGE = 'mall-home.html';
+  var treeEl = document.getElementById('tree');
+  var frame = document.getElementById('frame');
+  var loading = document.getElementById('loading');
+  var searchEl = document.getElementById('search');
+  var crumbTitle = document.getElementById('crumbTitle');
+  var crumbPath = document.getElementById('crumbPath');
+  var pageCountEl = document.getElementById('pageCount');
+  var btnPrev = document.getElementById('btnPrev');
+  var btnNext = document.getElementById('btnNext');
+  var btnOpen = document.getElementById('btnOpen');
+  var btnReload = document.getElementById('btnReload');
+  var toggleSidebar = document.getElementById('toggleSidebar');
+
+  var ICON_CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+  var ICON_FOLDER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+  var ICON_PAGE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+
+  // Flatten pages in menu order, record parent path
+  var pages = [];
+  function collect(nodes, path) {
+    nodes.forEach(function (n) {
+      if (n.type === 'Wireframe' && n.url) {
+        pages.push({ name: n.name, url: n.url, path: path.slice() });
+      }
+      if (n.children && n.children.length) {
+        collect(n.children, path.concat([n.name]));
+      }
+    });
+  }
+  collect(SITEMAP, []);
+  pageCountEl.textContent = pages.length + ' pages';
+
+  var currentUrl = null;
+  var nodesById = {};
+
+  function nodeRow(n, depth, parentPath) {
+    var isFolder = n.type === 'Folder' || !n.url;
+    var wrap = document.createElement('div');
+    wrap.className = 'group';
+    var row = document.createElement('div');
+    row.className = 'row' + (isFolder ? ' folder' + (depth === 0 ? ' folder-root' : '') : '');
+    row.style.paddingLeft = (depth === 0 ? 8 : 8 + depth * 12) + 'px';
+    if (isFolder) {
+      row.innerHTML = '<span class="arrow">' + ICON_CHEVRON + '</span><span class="icon">' + ICON_FOLDER + '</span><span class="label"></span>';
+    } else {
+      row.innerHTML = '<span class="arrow" style="visibility:hidden">' + ICON_CHEVRON + '</span><span class="icon">' + ICON_PAGE + '</span><span class="label"></span>';
+    }
+    row.querySelector('.label').textContent = n.name;
+    row.dataset.name = n.name.toLowerCase();
+    row.dataset.path = (parentPath.concat([n.name])).join(' / ');
+    if (!isFolder) {
+      row.dataset.url = n.url;
+      row.dataset.search = (parentPath.concat([n.name])).join(' ').toLowerCase();
+      row.addEventListener('click', function (e) { e.stopPropagation(); navigate(n.url, true); });
+      nodesById[n.url + '|' + row.dataset.path] = row;
+    }
+    wrap.appendChild(row);
+
+    if (n.children && n.children.length) {
+      var children = document.createElement('div');
+      children.className = 'children';
+      n.children.forEach(function (c) { children.appendChild(nodeRow(c, depth + 1, parentPath.concat([n.name]))); });
+      wrap.appendChild(children);
+      if (isFolder) {
+        row.addEventListener('click', function () {
+          var collapsed = row.classList.toggle('collapsed');
+          children.classList.toggle('hidden', collapsed);
+        });
+      }
+    }
+    return wrap;
+  }
+
+  SITEMAP.forEach(function (n) { treeEl.appendChild(nodeRow(n, 0, [])); });
+
+  function findPage(url) {
+    for (var i = 0; i < pages.length; i++) if (pages[i].url === url) return pages[i];
+    return null;
+  }
+  function highlight(url) {
+    var rows = treeEl.querySelectorAll('.row');
+    for (var i = 0; i < rows.length; i++) rows[i].classList.remove('active');
+    if (!url) return;
+    for (var j = 0; j < rows.length; j++) {
+      if (rows[j].dataset.url === url) rows[j].classList.add('active');
+    }
+  }
+  function updateCrumb(url) {
+    var p = findPage(url);
+    crumbTitle.textContent = p ? p.name : '';
+    crumbPath.textContent = p && p.path.length ? p.path.join('  /  ') + '  /' : '';
+    var idx = pages.findIndex(function (x) { return x.url === url; });
+    btnPrev.disabled = idx <= 0;
+    btnNext.disabled = idx < 0 || idx >= pages.length - 1;
+    btnOpen.href = encodeURI(url);
+    btnReload.onclick = function () {
+      frame.src = 'about:blank';
+      setTimeout(function () { frame.src = encodeURI(url); }, 60);
+    };
+  }
+
+  var loadTimer = null;
+  function navigate(url, writeHash) {
+    var page = findPage(url);
+    if (!page) return;
+    if (currentUrl === url && writeHash !== 'force') {
+      // still reload if click same
+    }
+    currentUrl = url;
+    highlight(url);
+    updateCrumb(url);
+    loading.classList.add('show');
+    clearTimeout(loadTimer);
+    loadTimer = setTimeout(function () { loading.classList.remove('show'); }, 5000);
+    frame.src = encodeURI(url);
+    document.title = page.name + ' | Overseas Mall Prototype (EN)';
+    if (writeHash !== false) {
+      try { history.replaceState(null, '', '#' + encodeURIComponent(url)); } catch (e) { location.hash = encodeURIComponent(url); }
+    }
+    try { localStorage.setItem('enPrototypeCurrentPage', url); } catch (e) {}
+    // reset iframe scroll
+    frame.onload = function () {
+      clearTimeout(loadTimer);
+      loading.classList.remove('show');
+    };
+  }
+
+  frame.addEventListener('load', function () {
+    clearTimeout(loadTimer);
+    loading.classList.remove('show');
+  });
+
+  function resolveInitialPage() {
+    var fromHash = '';
+    try { fromHash = decodeURIComponent((location.hash || '').replace(/^#/, '')); } catch (e) {}
+    if (fromHash && findPage(fromHash)) return fromHash;
+    try {
+      var saved = localStorage.getItem('enPrototypeCurrentPage');
+      if (saved && findPage(saved)) return saved;
+    } catch (e) {}
+    if (findPage(DEFAULT_PAGE)) return DEFAULT_PAGE;
+    return pages.length ? pages[0].url : '';
+  }
+  window.addEventListener('hashchange', function () {
+    var h = '';
+    try { h = decodeURIComponent((location.hash || '').replace(/^#/, '')); } catch (e) {}
+    if (h && h !== currentUrl && findPage(h)) navigate(h, false);
+  });
+
+  // Prev / Next across all pages
+  btnPrev.addEventListener('click', function () {
+    var i = pages.findIndex(function (x) { return x.url === currentUrl; });
+    if (i > 0) navigate(pages[i - 1].url, true);
+  });
+  btnNext.addEventListener('click', function () {
+    var i = pages.findIndex(function (x) { return x.url === currentUrl; });
+    if (i >= 0 && i < pages.length - 1) navigate(pages[i + 1].url, true);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (e.key === 'ArrowLeft' && !btnPrev.disabled) btnPrev.click();
+    else if (e.key === 'ArrowRight' && !btnNext.disabled) btnNext.click();
+  });
+
+  // Sidebar collapse
+  toggleSidebar.addEventListener('click', function () { document.body.classList.toggle('collapsed'); });
+
+  // Search
+  searchEl.addEventListener('input', function () {
+    var q = searchEl.value.trim().toLowerCase();
+    var rows = treeEl.querySelectorAll('.row');
+    if (!q) {
+      treeEl.querySelectorAll('.children').forEach(function (c) { c.classList.remove('hidden'); });
+      treeEl.querySelectorAll('.row.folder').forEach(function (r) { r.classList.remove('collapsed'); });
+      rows.forEach(function (r) { r.style.display = ''; });
+      treeEl.querySelectorAll('.group').forEach(function (g) { g.style.display = ''; });
+      return;
+    }
+    // show groups containing matching page
+    var groups = treeEl.querySelectorAll('.group');
+    // Mark matches on page rows
+    rows.forEach(function (r) {
+      if (r.dataset.url) {
+        var hay = (r.dataset.search || r.dataset.name || '');
+        var m = hay.indexOf(q) >= 0;
+        r.style.display = m ? '' : 'none';
+        r.dataset.match = m ? '1' : '';
+      }
+    });
+    // Recursively hide groups with no visible page match
+    function filterGroup(g) {
+      var hasMatch = false;
+      var pageRows = g.querySelectorAll('.row[data-url]');
+      // only direct descendant pages of this group's own container
+      var ownWrap = g;
+      // Check all pages inside
+      pageRows.forEach(function (pr) { if (pr.dataset.match === '1' && pr.style.display !== 'none') hasMatch = true; });
+      // folder row itself match?
+      var firstRow = g.firstElementChild;
+      if (firstRow && !firstRow.dataset.url && firstRow.dataset.name && firstRow.dataset.name.indexOf(q) >= 0) {
+        // folder name matches -> show all descendants
+        g.querySelectorAll('.row[data-url]').forEach(function (pr) { pr.style.display = ''; pr.dataset.match = '1'; });
+        hasMatch = true;
+      }
+      var childGroups = g.querySelectorAll(':scope > .children > .group');
+      var childHas = false;
+      childGroups.forEach(function (cg) { if (filterGroup(cg)) childHas = true; });
+      var show = hasMatch || childHas;
+      g.style.display = show ? '' : 'none';
+      // expand folders during search
+      var childBox = g.querySelector(':scope > .children');
+      if (childBox && show) {
+        childBox.classList.remove('hidden');
+        if (firstRow) firstRow.classList.remove('collapsed');
+      }
+      return show;
+    }
+    treeEl.querySelectorAll(':scope > .group').forEach(function (g) { filterGroup(g); });
+  });
+
+  // Init
+  var initial = resolveInitialPage();
+  if (initial) navigate(initial, false);
+})();
+</script>
+</body>
+</html>
